@@ -1,0 +1,53 @@
+diff --git a/packages/core/src/foundation/popups/popup.ts b/packages/core/src/foundation/popups/popup.ts
+index a8e86c1a..5b22b607 100644
+--- a/packages/core/src/foundation/popups/popup.ts
++++ b/packages/core/src/foundation/popups/popup.ts
+@@ -1096,6 +1096,9 @@ function createPopupLayer<
+           : undefined
+       )
+     }
++    // Content that waited hidden in the page, like a list a closed select
++    // mounted for its labels or one kept mounted, isn't showing yet either.
++    const wasHidden = el.hasAttribute("hidden")
+     el.removeAttribute("hidden")
+     host.removeAttribute("hidden")
+     // The backdrop goes into the top layer first, so it sits just below the popup.
+@@ -1113,8 +1116,9 @@ function createPopupLayer<
+         host.showPopover()
+       } catch {}
+     }
+-    // Content that binds open wasn't showing before, so nothing in it is moving.
+-    if (binding) {
++    // Content that binds open, or that was hidden until now, wasn't showing
++    // before, so nothing in it is moving.
++    if (binding || wasHidden) {
+       entering.add(el)
+     }
+     if (config.position && options.position) {
+diff --git a/packages/core/src/foundation/text/accessible-name.ts b/packages/core/src/foundation/text/accessible-name.ts
+index 20faedd5..bd4e9c5c 100644
+--- a/packages/core/src/foundation/text/accessible-name.ts
++++ b/packages/core/src/foundation/text/accessible-name.ts
+@@ -114,15 +114,17 @@ function nameWithin(el: Element, labelling: boolean, hidden: boolean) {
+ // The text an element's content names it with, without its hidden descendants.
+ // A hidden element can still name another through aria-labelledby, and then
+ // gives all its text, as browsers do.
+-function contentOf(el: Element, labelling = false, hidden = isHidden(el)) {
++function contentOf(el: Element, labelling = false, hidden?: boolean) {
+   let text = ""
+   for (const node of el.childNodes) {
+     if (node.nodeType === Node.TEXT_NODE) {
+       text += node.nodeValue
+-    } else if (
+-      node.nodeType === Node.ELEMENT_NODE &&
+-      (hidden || !isHidden(node as Element))
+-    ) {
++    } else if (node.nodeType === Node.ELEMENT_NODE) {
++      // Read here, since it reads computed style and plain text never needs it.
++      hidden ??= isHidden(el)
++      if (!hidden && isHidden(node as Element)) {
++        continue
++      }
+       const name = nameWithin(node as Element, labelling, hidden)
+       text += apart(node as Element, name) ? ` ${name} ` : name
+     }

@@ -1,0 +1,11 @@
+body { font: 14px system-ui, sans-serif; margin: 16px; }
+.row { display: flex; gap: 8px; padding: 2px 0; border-bottom: 1px solid #eee; }
+.row:nth-child(odd) { background: #fafafa; }
+.cell { width: 4ch; color: #666; }
+[data-slot="select-trigger"] { min-width: 12rem; display: inline-flex; justify-content: space-between; }
+[data-slot="select-content"] { background: #fff; border: 1px solid #ccc; padding: 4px; transition: opacity 150ms, scale 150ms; }
+[data-slot="select-content"][data-starting-style], [data-slot="select-content"][data-ending-style] { opacity: 0; scale: 0.96; }
+[data-slot="select-item"] { padding: 4px 8px; display: flex; justify-content: space-between; }
+[data-slot="select-item"][data-highlighted] { background: #eef; }
+[data-slot="select-item-indicator"] { transition: opacity 150ms; }
+[data-slot="select-item-indicator"][data-starting-style] { opacity: 0; }

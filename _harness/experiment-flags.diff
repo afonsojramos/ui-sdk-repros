@@ -1,0 +1,156 @@
+diff -ru beta20/node_modules/@ui-sdk/core/dist/components/toast/toast-api.js beta20p/node_modules/@ui-sdk/core/dist/components/toast/toast-api.js
+--- beta20/node_modules/@ui-sdk/core/dist/components/toast/toast-api.js	2026-11-30 02:13:06
++++ beta20p/node_modules/@ui-sdk/core/dist/components/toast/toast-api.js	2026-11-30 02:24:42
+@@ -1,3 +1,5 @@
++const __flags = typeof location !== "undefined" ? new URLSearchParams(location.search) : null;
++const __f = (k) => !!__flags?.has(k);
+ // src/components/toast/toast-api.ts
+ import {
+   announcePending,
+@@ -346,14 +348,40 @@
+       } catch {
+       }
+     };
++    const hasItems = () => store.get().items.length > 0;
++    let stopWaiting = () => {
++    };
+     if (supportsTopLayer()) {
+       el.setAttribute("popover", "manual");
+-      show();
++      if (!__f("f5") || hasItems()) {
++        show();
++      } else {
++        stopWaiting = store.subscribe(() => {
++          if (hasItems()) {
++            stopWaiting();
++            show();
++          }
++        });
++      }
+     }
++    let stopKeyboard = () => {
++    };
++    if (!__f("f6") || hasItems()) {
++      stopKeyboard = trackKeyboard(el);
++    } else {
++      const stop = store.subscribe(() => {
++        if (hasItems()) {
++          stop();
++          stopKeyboard = trackKeyboard(el);
++        }
++      });
++      stopKeyboard = stop;
++    }
+     const cleanups = [
++      () => stopWaiting(),
++      () => stopKeyboard(),
+       connect(),
+       bindPersistentLayer(el),
+-      trackKeyboard(el),
+       // The user's attention: each kind pauses the timers on its own.
+       watchAttention(el, {
+         hover: (hovered) => {
+diff -ru beta20/node_modules/@ui-sdk/core/dist/components/tooltip/tooltip.js beta20p/node_modules/@ui-sdk/core/dist/components/tooltip/tooltip.js
+--- beta20/node_modules/@ui-sdk/core/dist/components/tooltip/tooltip.js	2026-11-30 02:13:06
++++ beta20p/node_modules/@ui-sdk/core/dist/components/tooltip/tooltip.js	2026-11-30 02:38:22
+@@ -1,3 +1,5 @@
++const __flags = typeof location !== "undefined" ? new URLSearchParams(location.search) : null;
++const __f = (k) => !!__flags?.has(k);
+ // src/components/tooltip/tooltip.ts
+ import { dev, warn } from "#dev";
+ import { checkName, nameFrom } from "#name-check";
+@@ -289,7 +291,8 @@
+         }),
+         // Read without the api, which an asleep tooltip doesn't have yet.
+         role: "tooltip",
+-        present: () => true,
++        // MEASUREMENT ONLY (f7): content only while open; drops the trigger's name.
++        present: (state) => globalThis.__UISDK_LAZY_TOOLTIP ? !!(state.mounted || state.open) : true,
+         attrs: (state, { id }) => ({
+           ...popupContentAttrs(state, id),
+           tabindex: void 0,
+diff -ru beta20/node_modules/@ui-sdk/core/dist/foundation/lists/listbox-parts.js beta20p/node_modules/@ui-sdk/core/dist/foundation/lists/listbox-parts.js
+--- beta20/node_modules/@ui-sdk/core/dist/foundation/lists/listbox-parts.js	2026-11-30 02:13:05
++++ beta20p/node_modules/@ui-sdk/core/dist/foundation/lists/listbox-parts.js	2026-11-30 02:24:42
+@@ -1,3 +1,5 @@
++const __flags = typeof location !== "undefined" ? new URLSearchParams(location.search) : null;
++const __f = (k) => !!__flags?.has(k);
+ // src/foundation/lists/listbox-parts.ts
+ import { warn } from "#dev";
+ import "./async-options.js";
+@@ -264,7 +266,7 @@
+       "aria-hidden": "true",
+       "data-selected": api.internal.selection.isSelected(props.item) ? "" : void 0
+     }),
+-    bind: (el, { api, props }) => api.internal.selection.isSelected(props.item) ? animateEntering(el) : void 0
++    bind: (el, { api, props }) => api.internal.selection.isSelected(props.item) ? (__f("f4") && el.closest("[hidden]") ? void 0 : animateEntering(el)) : void 0
+   };
+ }
+ function groupLabelPart() {
+diff -ru beta20/node_modules/@ui-sdk/core/dist/foundation/popups/popup.js beta20p/node_modules/@ui-sdk/core/dist/foundation/popups/popup.js
+--- beta20/node_modules/@ui-sdk/core/dist/foundation/popups/popup.js	2026-11-30 02:13:05
++++ beta20p/node_modules/@ui-sdk/core/dist/foundation/popups/popup.js	2026-11-30 02:24:42
+@@ -1,3 +1,5 @@
++const __flags = typeof location !== "undefined" ? new URLSearchParams(location.search) : null;
++const __f = (k) => !!__flags?.has(k);
+ // src/foundation/popups/popup.ts
+ import { openAttrs } from "../kernel/attrs.js";
+ import { createController } from "../kernel/controller.js";
+@@ -539,12 +541,13 @@
+       selectFilled(target);
+     };
+     if (openedOnPress) {
+-      requestAnimationFrame(() => {
++      const go = () => {
+         const active = activeElement();
+         if (!shown || !active || !composedContains(shown.el, active)) {
+           run();
+         }
+-      });
++      };
++      requestAnimationFrame(__f("f3") ? () => setTimeout(go) : go);
+     } else {
+       run();
+     }
+@@ -559,6 +562,7 @@
+         active && active !== active.ownerDocument.body && !composedContains(el, active) ? active : void 0
+       );
+     }
++    const wasHidden = el.hasAttribute("hidden");
+     el.removeAttribute("hidden");
+     host.removeAttribute("hidden");
+     const backdrop = shown?.backdrop;
+@@ -576,7 +580,7 @@
+       } catch {
+       }
+     }
+-    if (binding) {
++    if (binding || __f("f1") && wasHidden) {
+       entering.add(el);
+     }
+     if (config.position && options.position) {
+diff -ru beta20/node_modules/@ui-sdk/core/dist/foundation/text/accessible-name.js beta20p/node_modules/@ui-sdk/core/dist/foundation/text/accessible-name.js
+--- beta20/node_modules/@ui-sdk/core/dist/foundation/text/accessible-name.js	2026-11-30 02:13:05
++++ beta20p/node_modules/@ui-sdk/core/dist/foundation/text/accessible-name.js	2026-11-30 02:24:42
+@@ -1,3 +1,5 @@
++const __flags = typeof location !== "undefined" ? new URLSearchParams(location.search) : null;
++const __f = (k) => !!__flags?.has(k);
+ // src/foundation/text/accessible-name.ts
+ var implicitRoles = [
+   ["button", "button"],
+@@ -73,12 +75,13 @@
+   const title = el.getAttribute("title");
+   return content || (title ? ` ${title} ` : "");
+ }
+-function contentOf(el, labelling = false, hidden = isHidden(el)) {
++function contentOf(el, labelling = false, hidden) {
++  if (hidden === void 0 && !__f("f2")) hidden = isHidden(el);
+   let text = "";
+   for (const node of el.childNodes) {
+     if (node.nodeType === Node.TEXT_NODE) {
+       text += node.nodeValue;
+-    } else if (node.nodeType === Node.ELEMENT_NODE && (hidden || !isHidden(node))) {
++    } else if (node.nodeType === Node.ELEMENT_NODE && ((hidden ??= isHidden(el)) || !isHidden(node))) {
+       const name = nameWithin(node, labelling, hidden);
+       text += apart(node, name) ? ` ${name} ` : name;
+     }
