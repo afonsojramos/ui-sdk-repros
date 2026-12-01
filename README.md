@@ -1,6 +1,6 @@
 # UI SDK performance reproductions
 
-Minimal Solid 2 SSR apps, each built against `@ui-sdk/solid` and `@ui-sdk/core` 0.1.0-beta.17 and 0.1.0-beta.20. Each app is prerendered with `renderToString` and hydrated with `hydrate()`. UI SDK has no official reproduction template or StackBlitz starter, so the setup follows its playground's Solid SSR fixtures (`apps/playground/src/ssr/solid.ts`).
+Minimal Solid 2 SSR apps, each built against `@ui-sdk/solid` and `@ui-sdk/core` 0.1.0-beta.17 and 0.1.0-beta.20 (0.1.0-beta.23 for `select-root-omit/`). Each app is prerendered with `renderToString` and hydrated with `hydrate()`. UI SDK has no official reproduction template or StackBlitz starter, so the setup follows its playground's Solid SSR fixtures (`apps/playground/src/ssr/solid.ts`).
 
 | Folder | What it shows |
 | --- | --- |
@@ -9,10 +9,11 @@ Minimal Solid 2 SSR apps, each built against `@ui-sdk/solid` and `@ui-sdk/core` 
 | `toast-region/` | An empty `ToastRegion`: `showPopover()` and a viewport read during hydration. |
 | `tooltip-mounted/` | 20 tooltips whose content is always mounted. |
 | `select-null/` | A beta.20 regression: an SSR Select with a null value never hydrates. See its README. |
+| `select-root-omit/` | A beta.23 regression: a Select root whose props come through `omit()` never hydrates. See its README. |
 
 ## Layout
 
-- `_env/beta17`, `_env/beta20`: one npm install per UI SDK version (Solid 2.0.4, `@solidjs/web` 2.0.4, `@solidjs/vite-plugin` 3.0.1, Vite 8.4.0, Playwright 1.65.1).
+- `_env/beta17`, `_env/beta20`, `_env/beta23`: one npm install per UI SDK version (Solid 2.0.4, `@solidjs/web` 2.0.4, `@solidjs/vite-plugin` 3.0.1, Vite 8.4.0, Playwright 1.65.1).
 - `_env/beta20p`: beta.20 with experimental patches in `@ui-sdk/core/dist`, each behind a URL flag so one build serves every variant. `_harness/experiment-flags.diff` is the full diff. The flags:
   - `?f1`: content that was hidden before it opens takes the `entering` path (the source fix in `select-open/fix.patch`).
   - `?f2`: `contentOf` reads `isHidden` only when an element child needs it (also in `fix.patch`).
@@ -20,7 +21,7 @@ Minimal Solid 2 SSR apps, each built against `@ui-sdk/solid` and `@ui-sdk/core` 
   - `?f4`: a selected `SelectItemIndicator` inside a `[hidden]` list skips `animateEntering`.
   - `?f5`: `bindRegion` calls `showPopover()` only once the region has a toast. `?f6`: the same for `trackKeyboard`.
   - `globalThis.__UISDK_LAZY_TOOLTIP`, set by building `tooltip-mounted` with `VITE_LAZY_TOOLTIP=1`: tooltip content mounts only while open. Measurement only: it removes the trigger's accessible name.
-- `_harness/`: the shared Vite config, entries, build, server and measurement scripts.
+- `_harness/`: the shared Vite config, entries, build, server and measurement scripts. `DEV=1` builds the client against Solid's development build, which logs hydration key misses. `check-open.mjs` clicks each Select trigger and counts the misses.
 
 ## Build and run one reproduction
 
